@@ -1,0 +1,4 @@
+exchangelib==5.6.0
+cryptography>=42
+certifi
+keyring>=24
