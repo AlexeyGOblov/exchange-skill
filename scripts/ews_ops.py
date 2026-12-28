@@ -198,9 +198,16 @@ def own_card(account):
 
 def main_address(account):
     """Основной адрес своего ящика. В профиле может стоять второй, а организатора и получателей сервер
-    называет основным: свои встречи казались бы чужими. None - в книге не нашлось."""
-    found = {_address(mailbox) for mailbox, _ in _matches(account, account.primary_smtp_address)} - {""}
-    return found.pop() if len(found) == 1 else None
+    называет основным: свои встречи казались бы чужими. None - книга не назвала один почтовый ящик."""
+    try:
+        matches = _matches(account, account.primary_smtp_address)
+    except Exception as error:
+        _stop_unless_folder_problem(error)  # книга закрыта - работаем с названным адресом; отказ во входе идёт выше
+        return None
+    if len(matches) != 1 or matches[0][0].mailbox_type != "Mailbox":  # рассылка, контакт, общая папка
+        return None
+    address = _address(matches[0][0])
+    return address if "@" in address else None
 
 
 def _words(text):

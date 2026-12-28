@@ -269,7 +269,7 @@ def set_password(profile):
     import keyring
 
     require_human("set-password")  # пароль не должен попасть в чат агента
-    password = getpass.getpass(f"Пароль {profile['login']}: ")
+    password = getpass.getpass(f"Пароль {profile['login']} для сервера {profile['server']}: ")
     if not password:
         raise Stop("Пустой пароль не сохранён.")
     keyring.set_password(KEYRING_SERVICE, store_entry(profile), password)
@@ -300,7 +300,7 @@ def password_window(profile):
                 keyring.delete_password(KEYRING_SERVICE, store_entry(profile))
             raise
 
-    result = window.show(profile["login"], save, verify)
+    result = window.show(profile["login"], profile["server"], save, verify)
     if result is None:
         raise Stop("Окно не открылось (нет tkinter или графического экрана). Человек вводит пароль сам "
                    "в своём терминале: exchange.py set-password")
@@ -367,7 +367,7 @@ def connect(profile, password):
 
     try:
         EWSTimeZone(profile["timezone"])
-    except UnknownTimeZone:
+    except (UnknownTimeZone, ValueError, OSError):  # «Europe» и «../x» библиотека отвергает своими ошибками
         raise Stop(f"Неизвестный часовой пояс: {profile['timezone']}. Повтори init с --timezone, нужен вид "
                    "Europe/Moscow.") from None
     endpoint = os.environ.get("EXCHANGE_UNIVERSAL_ENDPOINT")
@@ -553,12 +553,15 @@ def run_operation(account, profile, args):
     zone = profile["timezone"]
     today = ews_ops.today(zone)
     if args.command == "check":
+        address = ews_ops.main_address(account) or profile["email"]
+        changed = address.lower() != profile["email"].lower()
+        if changed:  # до календаря: по второму адресу сервер может не открыть папки
+            account.identity.primary_smtp_address = address  # само свойство ящика только читается
         events = ews_ops.list_events(account, zone, today, today)
         result = {"ok": True, "email": profile["email"], "server": profile["server"], "timezone": zone,
                   "events_today": len(events), "data": str(home()), "incoming": str(files_dir("incoming")),
                   "outgoing": str(files_dir("outgoing"))}
-        address = ews_ops.main_address(account)
-        if address and address != profile["email"].lower():
+        if changed:  # только после календаря: сбой не должен скрыть от человека смену адреса
             save_profile({**profile, "email": address})
             result.update(email=address, email_was=profile["email"])
         return result

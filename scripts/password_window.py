@@ -32,7 +32,7 @@ def submit(password, save, verify):
     return {"saved": True, "verified": True, "text": SAVED_OK}
 
 
-def show(login, save, verify):
+def show(login, server, save, verify):
     """Показывает окно и ждёт человека. None - окно не открылось, иначе словарь с итогом."""
     try:
         import tkinter as tk
@@ -55,6 +55,9 @@ def show(login, save, verify):
     frame = tk.Frame(root, padx=24, pady=20)
     frame.pack()
     tk.Label(frame, text=f"Учётная запись: {login}", anchor="w").pack(fill="x")
+    tk.Label(frame, text=f"Сервер: {server}", anchor="w").pack(fill="x")
+    tk.Label(frame, text="Пароль уйдёт на этот сервер. Не узнаёте его - закройте окно.", wraplength=420,
+             justify="left", anchor="w").pack(fill="x")
     tk.Label(frame, text="Введите пароль от рабочей почты:", anchor="w").pack(fill="x", pady=(12, 4))
     entry = tk.Entry(frame, show="•", width=36)
     entry.pack(fill="x")

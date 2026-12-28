@@ -25,18 +25,18 @@
 
 ## Установка
 
-1. Скачай навык туда, где агент ищет навыки. Папка должна называться `exchange-universal`.
+1. Скачай навык туда, где агент ищет навыки. Папка должна называться `exchange-universal`. Команды подходят для PowerShell, macOS и Linux.
 
    Claude Code:
 
    ```
-   git clone https://github.com/AlexeyGOblov/exchange-skill.git ~/.claude/skills/exchange-universal
+   git clone https://github.com/AlexeyGOblov/exchange-skill.git "$HOME/.claude/skills/exchange-universal"
    ```
 
    Codex:
 
    ```
-   git clone https://github.com/AlexeyGOblov/exchange-skill.git ~/.agents/skills/exchange-universal
+   git clone https://github.com/AlexeyGOblov/exchange-skill.git "$HOME/.agents/skills/exchange-universal"
    ```
 
    Без Git: на странице репозитория Code - Download ZIP, распакуй и переименуй папку `exchange-skill-main` в `exchange-universal`.
