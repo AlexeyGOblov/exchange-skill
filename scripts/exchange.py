@@ -105,17 +105,20 @@ def init_profile(args):
         raise Stop(f"Не хватает: {', '.join(missing)}. Спроси у человека адрес сервера Exchange и часовой пояс "
                    "(например, Europe/Moscow).")
     moved = bool(old) and place["server"] != old.get("server")
-    if moved and old.get("launcher"):  # менеджер секретов выдал бы пароль новому серверу без ввода в окне
-        require_human("init со сменой сервера")
+    launcher = old.get("launcher") if args.launcher is None else args.launcher  # пустой --launcher его убирает
+    # Менеджер секретов выдаёт пароль без ввода в окне, поэтому новый для него сервер подтверждает человек.
+    # Прежний сервер помним и без launcher: иначе запрет обходят, убрав launcher и вернув после смены.
+    approved = old.get("launcher_server") or (old.get("server") if old.get("launcher") else None)
+    if launcher and approved and approved != place["server"]:
+        confirm("init со сменой сервера", f"Пароль из менеджера секретов будет уходить на {place['server']}. Верно?",
+                "Сервер не изменён: нужен ответ человека yes.")
     if args.ca_file:
         save_company_ca(args.ca_file)
     if args.ca_file or moved:
         (home() / "ca-bundle.pem").unlink(missing_ok=True)  # прежний список мог доверять уже отозванному центру
     profile = {**old, "email": args.email, "login": args.login, **place}  # повторный init меняет только названное
-    if args.launcher is not None:  # пустой --launcher убирает запускатель
-        profile.pop("launcher", None)
-        if args.launcher:
-            profile["launcher"] = args.launcher
+    profile.update(launcher=launcher or None, launcher_server=place["server"] if launcher else approved)
+    profile = {key: value for key, value in profile.items() if value is not None}
     save_profile(profile)
     return {"profile": str(path)}
 
@@ -241,14 +244,18 @@ def require_human(command):
         raise Stop(f"{command} выполняет сам человек в своём терминале (на Windows - PowerShell).")
 
 
-def unlock():
-    require_human("unlock")
+def confirm(command, question, refusal):
+    require_human(command)
     try:  # на Windows пустой ввод тоже считается терминалом, поэтому нужно слово человека
-        answer = input("Логин и пароль проверены? Набери yes и нажми Enter: ")
+        answer = input(f"{question} Набери yes и нажми Enter: ")
     except EOFError:
         answer = ""
     if answer.strip().lower() != "yes":
-        raise Stop("Запрет не снят: нужен ответ человека yes.")
+        raise Stop(refusal)
+
+
+def unlock():
+    confirm("unlock", "Логин и пароль проверены?", "Запрет не снят: нужен ответ человека yes.")
     return {"unlocked": clear_lock()}
 
 
